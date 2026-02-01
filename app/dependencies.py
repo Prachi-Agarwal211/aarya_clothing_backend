@@ -1,11 +1,11 @@
 from typing import Annotated, Generator, Optional
 
-from elasticsearch import AsyncElasticsearch
+from meilisearch import Client
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.elastic_config import get_es_client
+from app.core.meilisearch_config import get_meili_client
 from app.core.logger import *
 from app.core.redis import RedisClient, redis_client
 from app.db.database import SessionLocal
@@ -14,7 +14,7 @@ from app.schema.user_schema import UserPublic
 from app.services.address_service import AddressService
 from app.services.cart_service import CartService
 from app.services.category_service import CategoryService
-from app.services.elasticsearch_service import ElasticService
+from app.services.meilisearch_service import MeilisearchService
 from app.services.order_service import OrderService
 from app.services.payment_service import PaymentService
 from app.services.product_service import ProductService
@@ -44,8 +44,8 @@ async def get_redis_manager() -> RedisClient:
     return redis_client
 
 
-async def get_elastic_manager() -> AsyncElasticsearch:
-    return await get_es_client()
+def get_meili_manager() -> Client:
+    return get_meili_client()
 
 
 def get_user_service_dep(db: Session = Depends(get_db)) -> UserService:
@@ -55,10 +55,10 @@ def get_user_service_dep(db: Session = Depends(get_db)) -> UserService:
     return UserService(db=db)
 
 
-def get_elastic_service_dep(
-    es: Annotated[AsyncElasticsearch, Depends(get_elastic_manager)],
-) -> ElasticService:
-    return ElasticService(es=es)
+def get_meilisearch_service_dep(
+    client: Annotated[Client, Depends(get_meili_manager)],
+) -> MeilisearchService:
+    return MeilisearchService(client=client)
 
 
 def get_address_service_dep(db: Session = Depends(get_db)) -> AddressService:
@@ -161,5 +161,4 @@ async def get_optional_user(
         return UserPublic.model_validate(user)
 
     except Exception:
-        return None
         return None

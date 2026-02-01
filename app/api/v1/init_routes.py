@@ -4,12 +4,12 @@ from app.api.v1.routes import (
     admin,
     cart,
     category,
-    elastic,
     healthcheck,
     order,
     payment,
     product,
     review,
+    search,
     user,
     wishlist,
 )
@@ -26,4 +26,4 @@ def init_routes(app: FastAPI):
     app.include_router(router=payment.router, prefix="/payments")
     app.include_router(router=admin.router, prefix="/admin")
     app.include_router(router=wishlist.router, prefix="/wishlist")
-    app.include_router(router=elastic.router, prefix="/elastic")
+    app.include_router(router=search.router, prefix="/search")

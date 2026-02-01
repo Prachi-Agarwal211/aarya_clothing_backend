@@ -1,10 +1,12 @@
+import os
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
+from sqlalchemy import engine_from_config, create_engine
 from sqlalchemy import pool
 
 from alembic import context
 from app.db.database import Base
+from app.core.config import settings
 import app.models
 
 # this is the Alembic Config object, which provides
@@ -18,14 +20,16 @@ if config.config_file_name is not None:
 
 # add your model's MetaData object here
 # for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
 
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
+# Get database URL from environment or settings
+def get_database_url():
+    """Get database URL from environment variable or settings"""
+    # Priority: 1. Environment variable, 2. Settings, 3. Config file
+    db_url = os.getenv("DATABASE_URL") or settings.Database_url
+    if db_url:
+        return db_url
+    return config.get_main_option("sqlalchemy.url")
 
 
 def run_migrations_offline() -> None:
@@ -40,7 +44,7 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option("sqlalchemy.url")
+    url = get_database_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -59,11 +63,15 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    # Use database URL from environment/settings
+    db_url = get_database_url()
+    
+    if db_url.startswith("sqlite"):
+        # SQLite configuration
+        connectable = create_engine(db_url, connect_args={"check_same_thread": False})
+    else:
+        # PostgreSQL configuration
+        connectable = create_engine(db_url, poolclass=pool.NullPool)
 
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
